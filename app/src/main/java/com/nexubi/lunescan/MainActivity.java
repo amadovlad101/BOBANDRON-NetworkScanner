@@ -23,7 +23,7 @@ public class MainActivity extends Activity {
   TextView label(String s,int size){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setPadding(8,8,8,8);return t;}
   Button btn(String s){Button b=new Button(this);b.setText(s);b.setAllCaps(false);return b;}
   void build(){ScrollView sc=new ScrollView(this);root=new LinearLayout(this);root.setPadding(24,16,24,24);root.setOrientation(1);sc.addView(root);setContentView(sc);
-    root.addView(label("BOBANDRON Network Scanner",23));root.addView(label("DNS · IPv4/IPv6 · TCP/443 · HTTPS · TLS",14));
+    root.addView(label("LuneScan — Network Scanner",23));root.addView(label("DNS · IPv4/IPv6 · TCP/443 · HTTPS · TLS",14));
     network=label("Сеть: …",14);root.addView(network);status=label("Готов к проверке",16);root.addView(status);
     count=label("Сайтов: "+hosts.size(),14);root.addView(count);input=new EditText(this);input.setSingleLine();input.setHint("Добавить домен");root.addView(input);
     LinearLayout a=new LinearLayout(this);Button add=btn("Добавить");add.setOnClickListener(v->{String h=norm(input.getText().toString());if(!h.isEmpty()){hosts.add(h);input.setText("");count.setText("Сайтов: "+hosts.size());render();}});a.addView(add,new LinearLayout.LayoutParams(0,-2,1));
@@ -39,7 +39,7 @@ public class MainActivity extends Activity {
     try(Socket s=new Socket()){s.connect(new InetSocketAddress(h,443),3500);tcp="OPEN";}catch(Exception e){tcp="TIMEOUT";}
     HttpURLConnection c=null;try{c=(HttpURLConnection)new URL("https://"+h+"/").openConnection();c.setRequestMethod("HEAD");c.setConnectTimeout(4500);c.setReadTimeout(4500);https="HTTP "+c.getResponseCode()+" / TLS OK";}catch(Exception e){https="FAIL: "+e.getClass().getSimpleName();}finally{if(c!=null)c.disconnect();}
     return new String[]{h,dns,ip,tcp,https};}
-  void export(){if(results.isEmpty()){Toast.makeText(this,"Сначала запусти проверку",0).show();return;}Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.setType("text/csv");i.putExtra(Intent.EXTRA_TITLE,"bobandron-scan.csv");startActivityForResult(i,EXPORT);}
+  void export(){if(results.isEmpty()){Toast.makeText(this,"Сначала запусти проверку",0).show();return;}Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.setType("text/csv");i.putExtra(Intent.EXTRA_TITLE,"lunescan-scan.csv");startActivityForResult(i,EXPORT);}
   protected void onActivityResult(int q,int r,Intent d){super.onActivityResult(q,r,d);if(r!=RESULT_OK||d==null)return;try{if(q==IMPORT){BufferedReader br=new BufferedReader(new InputStreamReader(getContentResolver().openInputStream(d.getData()),StandardCharsets.UTF_8));String s;int n=0;while((s=br.readLine())!=null&&n<10000){String h=norm(s.split(",",-1)[0].replace("\"",""));if(!h.isEmpty()&&!h.equals("domain")&&!h.equals("host")){hosts.add(h);n++;}}br.close();count.setText("Сайтов: "+hosts.size());render();Toast.makeText(this,"Список загружен",0).show();}else if(q==EXPORT){OutputStream o=getContentResolver().openOutputStream(d.getData());o.write("domain,dns,ip,tcp443,https_tls\n".getBytes(StandardCharsets.UTF_8));synchronized(results){for(String[] x:results)o.write((String.join(",",x)+"\n").getBytes(StandardCharsets.UTF_8));}o.close();Toast.makeText(this,"CSV сохранён",0).show();}}catch(Exception e){Toast.makeText(this,"Ошибка файла",1).show();}}
   public void onDestroy(){super.onDestroy();pool.shutdownNow();}
 }
