@@ -1,2 +1,40 @@
 plugins { id 'com.android.application' }
-android { namespace 'com.nexubi.lunescan'; compileSdk 35; defaultConfig { applicationId 'com.nexubi.lunescan'; minSdk 29; targetSdk 35; versionCode 5; versionName '0.5.0' } }
+
+def signingStoreFile = System.getenv("LUNESCAN_KEYSTORE_FILE")
+def signingStorePassword = System.getenv("LUNESCAN_KEYSTORE_PASSWORD")
+def signingKeyAlias = System.getenv("LUNESCAN_KEY_ALIAS")
+def signingKeyPassword = System.getenv("LUNESCAN_KEY_PASSWORD")
+def hasReleaseSigning = signingStoreFile && signingStorePassword && signingKeyAlias && signingKeyPassword
+
+android {
+    namespace 'com.nexubi.lunescan'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.nexubi.lunescan'
+        minSdk 29
+        targetSdk 35
+        versionCode (project.findProperty("VERSION_CODE") ?: "6").toInteger()
+        versionName project.findProperty("VERSION_NAME") ?: "0.5.1"
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            release {
+                storeFile file(signingStoreFile)
+                storePassword signingStorePassword
+                keyAlias signingKeyAlias
+                keyPassword signingKeyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
+            minifyEnabled false
+        }
+    }
+}
