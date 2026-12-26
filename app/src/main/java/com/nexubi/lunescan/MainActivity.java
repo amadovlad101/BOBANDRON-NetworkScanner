@@ -1,5 +1,5 @@
 package com.nexubi.lunescan;
-import android.app.*;import android.content.*;import android.graphics.Typeface;import android.graphics.drawable.GradientDrawable;import android.net.*;import android.os.Bundle;import android.view.Gravity;import android.widget.*;import java.io.*;import java.net.*;import java.nio.charset.StandardCharsets;import java.util.*;import java.util.concurrent.*;
+import android.app.*;import android.content.*;import android.graphics.Typeface;import android.graphics.drawable.GradientDrawable;import android.net.*;import android.os.Bundle;import android.view.Gravity;import android.view.View;import android.widget.*;import java.io.*;import java.net.*;import java.nio.charset.StandardCharsets;import java.util.*;import java.util.concurrent.*;
 public class MainActivity extends Activity{
 static final int BG=0xff190d1b,PANEL=0xff291526,PINK=0xffff668e,PEACH=0xffffb38f,TEAL=0xff45d9cf,WHITE=0xfffff1ed,MUTED=0xffc7adbf,GREEN=0xff63d69a,AMBER=0xffffbd65,RED=0xffff687d;static final int IMPORT=1,EXPORT=2;
 final ExecutorService pool=Executors.newFixedThreadPool(10);final LinkedHashSet<String> hosts=new LinkedHashSet<>();final Map<String,Result> results=Collections.synchronizedMap(new LinkedHashMap<>());
