@@ -1,15 +1,13 @@
 plugins { id 'com.android.application' }
 
-def signingStoreFile = System.getenv("LUNESCAN_KEYSTORE_FILE")
-def signingStorePassword = System.getenv("LUNESCAN_KEYSTORE_PASSWORD")
-def signingKeyAlias = System.getenv("LUNESCAN_KEY_ALIAS")
-def signingKeyPassword = System.getenv("LUNESCAN_KEY_PASSWORD")
-def hasReleaseSigning = signingStoreFile && signingStorePassword && signingKeyAlias && signingKeyPassword
+def signingStoreFile = rootProject.file("signing/lunescan-release.jks")
+def signingStorePassword = "lunescan-open-source"
+def signingKeyAlias = "lunescan"
+def signingKeyPassword = "lunescan-open-source"
 
 android {
     namespace 'com.nexubi.lunescan'
     compileSdk 35
-
     defaultConfig {
         applicationId 'com.nexubi.lunescan'
         minSdk 29
@@ -17,23 +15,18 @@ android {
         versionCode (project.findProperty("VERSION_CODE") ?: "6").toInteger()
         versionName project.findProperty("VERSION_NAME") ?: "0.5.1"
     }
-
     signingConfigs {
-        if (hasReleaseSigning) {
-            release {
-                storeFile file(signingStoreFile)
-                storePassword signingStorePassword
-                keyAlias signingKeyAlias
-                keyPassword signingKeyPassword
-            }
+        shared {
+            storeFile signingStoreFile
+            storePassword signingStorePassword
+            keyAlias signingKeyAlias
+            keyPassword signingKeyPassword
         }
     }
-
     buildTypes {
+        debug { signingConfig signingConfigs.shared }
         release {
-            if (hasReleaseSigning) {
-                signingConfig signingConfigs.release
-            }
+            signingConfig signingConfigs.shared
             minifyEnabled false
         }
     }
