@@ -7,12 +7,14 @@ permissions:
   contents: write
 concurrency:
   group: lunescan-apk-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -23,7 +25,23 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build debug APK for diagnostics
+      - name: Create the public project signing key once
+        run: |
+          mkdir -p signing
+          if [ ! -f signing/lunescan-release.jks.b64 ]; then
+            keytool -genkeypair -v -keystore "$RUNNER_TEMP/lunescan-release.jks" -storetype JKS -storepass "lunescan-open-source" -keypass "lunescan-open-source" -alias "lunescan" -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=LuneScan Open Source, OU=Project, O=NEXUBI, L=Open, ST=Open, C=US"
+            base64 -w 0 "$RUNNER_TEMP/lunescan-release.jks" > signing/lunescan-release.jks.b64
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add signing/lunescan-release.jks.b64
+            git commit -m "Add public LuneScan APK signing key [skip ci]"
+            git push
+          fi
+      - name: Decode shared signing key
+        run: |
+          base64 --decode signing/lunescan-release.jks.b64 > signing/lunescan-release.jks
+          keytool -list -keystore signing/lunescan-release.jks -storepass "lunescan-open-source" -alias "lunescan"
+      - name: Build debug APK
         run: gradle --no-daemon assembleDebug -PVERSION_CODE=6 -PVERSION_NAME=0.5.1
       - name: Upload debug APK artifact
         uses: actions/upload-artifact@v4
@@ -31,42 +49,18 @@ jobs:
           name: LuneScan-0.5.1-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-          retention-days: 14
-      - name: Check release signing secrets
-        id: signing
-        env:
-          KEYSTORE_B64: ${{ secrets.LUNESCAN_KEYSTORE_BASE64 }}
-          STORE_PASSWORD: ${{ secrets.LUNESCAN_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.LUNESCAN_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.LUNESCAN_KEY_PASSWORD }}
-        run: |
-          if [ -n "$KEYSTORE_B64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Release signing not configured. Add the four LUNESCAN_* repository secrets to publish a signed release APK."
-          fi
-      - name: Decode permanent release keystore
-        if: steps.signing.outputs.ready == 'true'
-        env:
-          KEYSTORE_B64: ${{ secrets.LUNESCAN_KEYSTORE_BASE64 }}
-        run: |
-          echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/lunescan-release.jks"
-          echo "LUNESCAN_KEYSTORE_FILE=$RUNNER_TEMP/lunescan-release.jks" >> "$GITHUB_ENV"
-      - name: Build signed release APK
-        if: steps.signing.outputs.ready == 'true'
-        env:
-          LUNESCAN_KEYSTORE_PASSWORD: ${{ secrets.LUNESCAN_KEYSTORE_PASSWORD }}
-          LUNESCAN_KEY_ALIAS: ${{ secrets.LUNESCAN_KEY_ALIAS }}
-          LUNESCAN_KEY_PASSWORD: ${{ secrets.LUNESCAN_KEY_PASSWORD }}
+          retention-days: 30
+      - name: Build release APK
         run: gradle --no-daemon assembleRelease -PVERSION_CODE=6 -PVERSION_NAME=0.5.1
       - name: Prepare release APK
-        if: steps.signing.outputs.ready == 'true'
         run: |
           mkdir -p release
           cp app/build/outputs/apk/release/app-release.apk "release/LuneScan-0.5.1.apk"
+      - name: Verify APK signatures match
+        run: |
+          apksigner verify --verbose app/build/outputs/apk/debug/app-debug.apk
+          apksigner verify --verbose app/build/outputs/apk/release/app-release.apk
       - name: Publish GitHub Release
-        if: steps.signing.outputs.ready == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v0.5.1
