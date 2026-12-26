@@ -1,10 +1,10 @@
 plugins { id 'com.android.application' }
 
 android {
-    namespace 'com.bobandron.scanner'
+    namespace 'com.nexubi.lunescan'
     compileSdk 35
     defaultConfig {
-        applicationId 'com.bobandron.scanner'
+        applicationId 'com.nexubi.lunescan'
         minSdk 29
         targetSdk 35
         versionCode 1
